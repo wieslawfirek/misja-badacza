@@ -1,6 +1,8 @@
 # Misja badacza: od czynnika do zmiennej
 
-Gra edukacyjna „Algorytm na zdrowie” z panelem sesji klasowych.
+Projekt „Algorytm na zdrowie”: gra edukacyjna „Misja badacza” z panelem sesji klasowych oraz Laboratorium oceny AI.
+
+[Strona główna projektu](https://wieslawfirek.github.io/misja-badacza/) · [Laboratorium oceny AI](https://wieslawfirek.github.io/misja-badacza/laboratorium.html)
 
 ## Korzystanie
 
@@ -20,7 +22,7 @@ Ponowna gra tworzy kolejną próbę tego samego ucznia. Średnia klasy uwzględn
 
 ## Architektura
 
-- GitHub Pages: `index.html`, `sessions.js`, `sessions.css`, `game.html`.
+- GitHub Pages: `index.html`, `sessions.js`, `sessions.css`, `game.html`, `laboratorium.html`.
 - Lokalnie dołączony generator QR `vendor/qrcode.js`: qrcode-generator 1.4.4, Kazuhiko Arase, MIT (nagłówek licencyjny w pliku). Żadne linki sesji nie są wysyłane zewnętrznemu generatorowi QR.
 - Supabase Edge Function `czynnik-sessions`: publiczny endpoint z osobną autoryzacją tokenem nauczyciela lub ucznia dla chronionych operacji. `verify_jwt=false`, bo aplikacja nie korzysta z kont Supabase Auth.
 - Tabele `czynnik_sessions`, `czynnik_players`, `czynnik_attempts` mają RLS i odebrane uprawnienia `anon`/`authenticated`. Dostęp tylko przez backend `service_role`. Tokeny są przechowywane jako SHA-256; klucz serwisowy nigdy nie trafia do frontendu.
@@ -35,15 +37,44 @@ Uruchom `python -m http.server 8765`, a następnie `python tests/smoke.py` (Pyth
 
 Test integracyjny DOM z działającym backendem (bez przeglądarki): zainstaluj `jsdom@26.1.0` w katalogu tymczasowym, np. `npm install --prefix /tmp/czynnik-test jsdom@26.1.0`, następnie uruchom `NODE_PATH=/tmp/czynnik-test/node_modules node tests/integration.cjs`. Wymaga `curl`. Test sam uruchamia lokalny serwer i usuwa utworzoną sesję. Obejmuje pełną rozgrywkę, zapis etapu 3, eksport CSV, wywołanie drukowania oraz odmowę dostępu bez poprawnego tokenu. Kontrola wizualna i rzeczywiste drukowanie PDF wymagają przeglądarki.
 
-
 ## Laboratorium oceny AI dla uczniów
 
-Otwórz `laboratorium.html` (link również na stronie głównej). To osobna aplikacja edukacyjna do interpretowania wyników modeli z Orange Data Mining. Nie wymaga kont, Supabase ani API AI; dane wprowadzone do formularza pozostają w przeglądarce.
+**Projekt „Algorytm na zdrowie”**
 
-1. Wskaż, czy kategorią „nie osiąga HFZ” w pliku Orange jest 0 czy 1.
-2. W `Test and Score` wybierz `Evaluation results for target` odpowiadające tej kategorii. Przepisz CA, Recall i Precision dla Constant, Tree i Logistic Regression; Random Forest i AUC są opcjonalne. Możesz użyć przecinka lub wartości procentowej.
-3. Kliknij **Zinterpretuj wyniki**. Porównaj wskaźniki i przeczytaj wyjaśnienia na przykładzie 100 przewidywań/osób.
-4. Opcjonalnie otwórz `Confusion Matrix`. Przepisz cztery wartości według ich znaczenia (rzeczywiście poniżej / rzeczywiście osiąga × przewidywanie poniżej / przewidywanie osiąga).
-5. Uzupełnij własne wnioski. Skopiuj raport do Księgi doświadczeń lub wydrukuj jako PDF.
+**[Otwórz Laboratorium oceny AI](https://wieslawfirek.github.io/misja-badacza/laboratorium.html)**
 
-Przycisk **Wstaw dane przykładowe** służy wyłącznie do nauki obsługi i nie przedstawia rzeczywistych wyników badawczych. Aplikacja nie trenuje modeli, nie ocenia zdrowia pojedynczych uczniów ani nie wskazuje automatycznie „najlepszego” algorytmu. **Nie wpisuj danych osobowych**. Publikacja działa w GitHub Pages obok dotychczasowej gry; brak zmian w `game.html`, `sessions.js` lub backendzie.
+Laboratorium to niezależna aplikacja edukacyjna wspierająca analizę wyników modeli uczenia maszynowego z Orange Data Mining. Głównym celem jest ocena, czy modele potrafią wykrywać osoby nieosiągające zdrowotnej strefy wydolności fizycznej (HFZ), oraz przygotowanie materiału do końcowej prezentacji badań uczniowskich. Wczesne rozpoznanie takich osób może pomóc w planowaniu dodatkowego pomiaru i odpowiedniego wsparcia.
+
+### Przebieg pracy uczniów
+
+1. **Wasz zespół** — wpiszcie nazwę zespołu badawczego.
+2. **Wyniki z Orange** — w widżecie `Test and Score`, w polu `Evaluation results for target`, wybierzcie kategorię oznaczającą nieosiągnięcie HFZ. Przepiszcie CA, Recall i Precision dla modelu odniesienia Constant oraz co najmniej dwóch wytrenowanych modeli (Tree, Logistic Regression lub opcjonalnie Random Forest). AUC jest opcjonalne. Można wpisywać wartości dziesiętne z kropką lub przecinkiem, a także procenty z symbolem %. F1 jest obliczane automatycznie z Recall i Precision. Jeśli Recall wynosi 0 i Orange nie podaje Precision, można pozostawić Precision puste.
+3. **Pojedynek algorytmów** — porównajcie pięć paneli graficznych: CA (poprawność ogólna), Recall (wykrywalność), Precision (trafność wskazań), F1 (połączenie Recall i Precision) i AUC (zdolność rozróżniania kategorii). Każdy panel zestawia wszystkie wprowadzone modele, zawiera krótki automatyczny komentarz i wskazówkę do karty wyników. CA odnosi się do Constant, a AUC do poziomu losowego 0,5. Kolory wykresów CA, Recall i Precision przedstawiają proporcje trafień i błędów, a nie arbitralne normy jakości.
+4. **Karta wyników młodych badaczy** — uzupełnijcie luki liczbowe, wybierzcie odpowiedzi z list, zaznaczcie wnioski i propozycje dalszych badań oraz uzasadnijcie wybór modelu.
+5. **Sprawdzenie i eksport PDF** — przycisk „Sprawdźcie uzupełnione luki” oznacza błędne i wymagane puste pola, wskazuje miejsca do poprawy i przewija do pierwszego błędu. Przycisk „Pobierz kartę pracy i wyniki (PDF)” generuje plik bez otwierania okna drukowania. Nieukończoną kartę można pobrać po potwierdzeniu ostrzeżenia.
+
+### Wybór modelu i informacja zwrotna
+
+Wybór jest podporządkowany celowi projektu: ograniczaniu przeoczeń osób poniżej HFZ. Uczniowie najpierw analizują Recall, następnie Precision i F1; CA oraz AUC stanowią dodatkowe informacje. Po wybraniu modelu aplikacja natychmiast wyświetla komentarz oparty na jego wynikach:
+
+- **Zielony** — wybrany model ma najwyższe Recall wśród wytrenowanych modeli i wykrywa przynajmniej część osób poniżej HFZ.
+- **Żółto-pomarańczowy** — wybór wymaga rozważenia lub dodatkowego uzasadnienia; dotyczy także decyzji, że żaden model nie jest wystarczający.
+
+Informacja zwrotna nie narzuca jednego uniwersalnie najlepszego modelu. Najwyższe Recall nie gwarantuje wystarczającej skuteczności, a uzasadnienie wyboru pozostaje samodzielnym zadaniem uczniów.
+
+### Efekt pracy
+
+Raport PDF zawiera nazwę projektu i zespołu, wykresy porównawcze, automatyczne komentarze oraz uzupełnioną kartę wyników i wnioski. Stanowi materiał do przygotowania prezentacji badawczej. PDF jest tworzony lokalnie w przeglądarce jako dokument A4 z graficznie renderowanymi stronami.
+
+### Technologia i prywatność
+
+- `laboratorium.html` to samodzielna strona HTML/CSS/JavaScript, udostępniana przez GitHub Pages; nie wymaga logowania, Supabase, zewnętrznego API AI ani procesu budowania.
+- Komentarze, obliczenia i walidacja wynikają z reguł programistycznych, nie z generatywnej AI.
+- Dane formularza nie są przesyłane na serwer. Nie należy wpisywać danych osobowych uczestników.
+- Tryb danych przykładowych służy wyłącznie do nauki obsługi i jest oznaczony w raporcie. Nie należy przedstawiać tych danych jako własnych wyników badań.
+- Laboratorium nie trenuje modeli, nie wymaga Confusion Matrix i nie służy do diagnozowania zdrowia. Przewidywanie AI nie zastępuje rzeczywistego pomiaru wydolności.
+- Dotychczasowa gra i panel sesji klasowych pozostają odrębnymi modułami.
+
+### Testowanie
+
+Sprawdzone scenariusze obejmują obliczenia wskaźników, generowanie paneli i karty, walidację luk, informację zwrotną przy wyborze modelu oraz klasy kolorystyczne. Pełny test przeglądarkowy bezpośrednio pobieranego PDF i jego układu graficznego wymaga osobnej weryfikacji.
