@@ -149,19 +149,34 @@ $('work-feedback').className=issues.length?'notice':'success-note';
 if(focus&&bad.length){bad[0].focus();bad[0].scrollIntoView({behavior:'smooth',block:'center'})}
 return !issues.length;
 }
+function reportSections(){
+const v=id=>$(id)?.value.trim()||'…………';
+const percent=id=>v(id).replace(/\s*%$/,'')+'%';
+const selected=(items,prefix)=>items.filter((_,i)=>$(prefix+i)?.checked);
+const pre=$('best-pre')?'Najwyższe Precision uzyskał model '+v('best-pre')+' ('+percent('pre-value')+'). Na 100 wskazań poniżej HFZ przy takiej samej precyzji około '+v('correct')+' byłoby trafnych, a '+v('wrong')+' błędnych.':'Brak wartości Precision – nie można ocenić trafności wskazań.';
+const same=v('same')==='Tak'?'Jeden model uzyskał najwyższy wynik we wszystkich porównywanych wskaźnikach.':v('same')==='Nie'?'Różne modele uzyskały najwyższe wyniki w poszczególnych wskaźnikach.':'Porównanie wskaźników: …………';
+const lessons=selected(checks,'lesson-'),plans=selected(improvements,'improve-'),other=$('other')?.value.trim();
+return [
+['Cel naszego eksperymentu',['Sprawdzaliśmy, czy AI potrafi przewidzieć osiągnięcie zdrowotnej strefy wydolności fizycznej (HFZ).','Zmienne wejściowe: '+v('variables')]],
+['Poprawność ogólna (CA)',['Najwyższe CA spośród wytrenowanych modeli uzyskał model '+v('best-ca')+' ('+percent('ca-value')+'). Constant uzyskał '+percent('base-value')+'.','Wynik najlepszego wytrenowanego modelu był '+v('ca-compare')+'.']],
+['Wykrywalność (Recall)',['Najwyższe Recall uzyskał model '+v('best-rec')+' ('+percent('rec-value')+').','Na 100 osób rzeczywiście poniżej HFZ, przy takiej samej skuteczności, model wykryłby około '+v('detected')+', a przeoczyłby około '+v('missed')+' osób.']],
+['Trafność wskazań (Precision)',[pre]],
+['Porównanie modeli',[$('best-f1')?'Najwyższe F1 uzyskał model '+v('best-f1')+'.':'Brak wyniku F1.',$('best-auc')?'Najwyższe AUC uzyskał model '+v('best-auc')+'.':'Nie podano AUC.',same]],
+['Nasz wybór',[v('choice')==='żaden model'?'Nie wybraliśmy żadnego modelu do dalszych badań.':'Model wybrany do dalszych badań: '+v('choice')+'.','Uzasadnienie zespołu:',v('reason')]],
+['Czego nauczył nas eksperyment?',lessons.length?lessons.map(s=>'• '+s):['…………']],
+['Jak możemy udoskonalić AI?',plans.length||other?[...plans.map(s=>'• '+s),...(other?['Inny pomysł: '+other]:[])]:['…………']]
+];
+}
 function preparePrint(){
 $('print-meta').textContent='Projekt „Algorytm na zdrowie” · Zespół: '+($('team').value.trim()||'Nie podano')+(exampleMode?'\nDANE PRZYKŁADOWE – NIE SĄ WYNIKAMI BADAŃ':'');
-const source=$('worksheet-fields');if(!source||!$('print-work'))return;
-const clone=document.createElement('div');
-for(const article of source.querySelectorAll('.work-field')){
-const copy=article.cloneNode(true);
-for(const el of copy.querySelectorAll('input,select,textarea')){
-const original=$(el.id);if(el.type==='checkbox'){const label=el.closest('label');if(original.checked){el.replaceWith(document.createTextNode('✓ '))}else label.remove();continue}
-const span=document.createElement('span');span.className='filled';span.textContent=original.value.trim()||'…………';el.replaceWith(span);
+const target=$('print-work');if(!target)return;
+target.replaceChildren();
+for(const [i,[title,paragraphs]] of reportSections().entries()){
+const article=document.createElement('article');article.className='work-field';
+const heading=document.createElement('h3');heading.textContent=(i+1)+'. '+title;article.append(heading);
+for(const s of paragraphs){const p=document.createElement('p');p.textContent=s;article.append(p)}
+target.append(article);
 }
-clone.append(copy);
-}
-$('print-work').replaceChildren(clone);
 }
 $('analyse').onclick=interpret;
 $('demo').onclick=()=>{
@@ -197,14 +212,13 @@ for(const row of current){
 room(94);const v=row[m.key];text(row.name+'   '+(Number.isFinite(v)?(m.good?pct(v)+' / '+pct(1-v):fmt(v)):'Brak wartości'),25,true);
 if(Number.isFinite(v)){ctx.fillStyle=m.good?'#a84e40':'#e4eaf3';ctx.fillRect(M,y,usable,22);ctx.fillStyle=m.good?'#287b59':'#527fc4';ctx.fillRect(M,y,usable*v,22);if(m.key==='auc'||m.key==='ca'){const ref=m.key==='auc'?.5:current.find(x=>x.name==='Constant').ca;ctx.strokeStyle='#263c60';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M+usable*ref,y-5);ctx.lineTo(M+usable*ref,y+27);ctx.stroke()}}y+=34;
 }
-text('Co zauważamy? '+obs,25);y+=20;
+text('Wyniki porównania: '+obs.replace(/ Sprawdźcie[^.]*\.$/,''),25);y+=20;
 }
 newPage();text('Nasze odpowiedzi i wnioski',40,true);
-for(const article of $('print-work').querySelectorAll('.work-field')){
-room(140);text(article.querySelector('h3').textContent,31,true,'#254d91');
-const sentence=article.querySelector('.sentence');
-const parts=[];for(const node of sentence.childNodes){const t=node.textContent.trim();if(t)parts.push(t)}
-text(parts.join(' '),27);y+=13;
+for(const [i,[title,paragraphs]] of reportSections().entries()){
+room(140);text((i+1)+'. '+title,31,true,'#254d91');
+for(const paragraph of paragraphs)text(paragraph,27);
+y+=13;
 }
 text('AI nie zastępuje rzeczywistego pomiaru wydolności.',22,false,'#596b83');
 const encoder=new TextEncoder(),chunks=[],offsets=[0];let length=0;
