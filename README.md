@@ -34,3 +34,16 @@ Frontend nie wymaga procesu budowania. Publikacja GitHub Pages z gałęzi `main`
 Uruchom `python -m http.server 8765`, a następnie `python tests/smoke.py` (Python Playwright z Chromium). Test tworzy własną sesję, przechodzi całą grę w osobnym kontekście ucznia, sprawdza eksport, kontrolę dostępu, ponowną próbę i zamknięcie sesji, po czym usuwa dane testowe.
 
 Test integracyjny DOM z działającym backendem (bez przeglądarki): zainstaluj `jsdom@26.1.0` w katalogu tymczasowym, np. `npm install --prefix /tmp/czynnik-test jsdom@26.1.0`, następnie uruchom `NODE_PATH=/tmp/czynnik-test/node_modules node tests/integration.cjs`. Wymaga `curl`. Test sam uruchamia lokalny serwer i usuwa utworzoną sesję. Obejmuje pełną rozgrywkę, zapis etapu 3, eksport CSV, wywołanie drukowania oraz odmowę dostępu bez poprawnego tokenu. Kontrola wizualna i rzeczywiste drukowanie PDF wymagają przeglądarki.
+
+
+## Laboratorium oceny AI dla uczniów
+
+Otwórz `laboratorium.html` (link również na stronie głównej). To osobna aplikacja edukacyjna do interpretowania wyników modeli z Orange Data Mining. Nie wymaga kont, Supabase ani API AI; dane wprowadzone do formularza pozostają w przeglądarce.
+
+1. Wskaż, czy kategorią „nie osiąga HFZ” w pliku Orange jest 0 czy 1.
+2. W `Test and Score` wybierz `Evaluation results for target` odpowiadające tej kategorii. Przepisz CA, Recall i Precision dla Constant, Tree i Logistic Regression; Random Forest i AUC są opcjonalne. Możesz użyć przecinka lub wartości procentowej.
+3. Kliknij **Zinterpretuj wyniki**. Porównaj wskaźniki i przeczytaj wyjaśnienia na przykładzie 100 przewidywań/osób.
+4. Opcjonalnie otwórz `Confusion Matrix`. Przepisz cztery wartości według ich znaczenia (rzeczywiście poniżej / rzeczywiście osiąga × przewidywanie poniżej / przewidywanie osiąga).
+5. Uzupełnij własne wnioski. Skopiuj raport do Księgi doświadczeń lub wydrukuj jako PDF.
+
+Przycisk **Wstaw dane przykładowe** służy wyłącznie do nauki obsługi i nie przedstawia rzeczywistych wyników badawczych. Aplikacja nie trenuje modeli, nie ocenia zdrowia pojedynczych uczniów ani nie wskazuje automatycznie „najlepszego” algorytmu. **Nie wpisuj danych osobowych**. Publikacja działa w GitHub Pages obok dotychczasowej gry; brak zmian w `game.html`, `sessions.js` lub backendzie.
