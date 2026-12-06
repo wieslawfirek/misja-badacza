@@ -62,6 +62,14 @@ Wybór jest podporządkowany celowi projektu: ograniczaniu przeoczeń osób poni
 
 Informacja zwrotna nie narzuca jednego uniwersalnie najlepszego modelu. Najwyższe Recall nie gwarantuje wystarczającej skuteczności, a uzasadnienie wyboru pozostaje samodzielnym zadaniem uczniów.
 
+### Część dodatkowa – Misja 05. Czy mniej znaczy więcej?
+
+Opcjonalny, domyślnie zwinięty moduł znajduje się za częścią obowiązkową. Uczniowie wybierają jeden z trzech wytrenowanych modeli, usuwają w Orange dwie zmienne o najniższym Information Gain (File → Skip), zachowują ustawienia modelu i procedury testowania oraz wpisują nowe wyniki do osobnego formularza. Wyniki pierwotne są pobierane automatycznie z części obowiązkowej.
+
+Moduł porównuje CA, Recall, Precision, F1 i AUC przed zmianą i po niej, pokazuje kierunek oraz wielkość różnic i generuje komentarz uwzględniający przede wszystkim Recall i Precision. Wzrost jednego wskaźnika kosztem drugiego nie jest automatycznie uznawany za poprawę. Wyniki mają charakter eksploracyjny, wymagają potwierdzenia na niezależnych danych.
+
+Podstawowy raport PDF można pobrać bez wykonywania misji dodatkowej. Osobny przycisk w module opcjonalnym pobiera raport podstawowy z dołączoną analizą dodatkowego eksperymentu, wykresami, interpretacją i opcjonalnym wnioskiem zespołu.
+
 ### Efekt pracy
 
 Raport PDF zawiera nazwę projektu i zespołu, wykresy porównawcze, automatyczne komentarze oraz uzupełnioną kartę wyników i wnioski. Stanowi materiał do przygotowania prezentacji badawczej. PDF jest tworzony lokalnie w przeglądarce jako dokument A4 z graficznie renderowanymi stronami.
