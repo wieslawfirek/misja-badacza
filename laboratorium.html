@@ -378,32 +378,29 @@ return found;
 }
 
 function parseGeometry(data){
-  const words=(data.words||[]).filter(w=>w.bbox&&w.text.trim());
+  const words=(data.words||data.blocks?.flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words)))||[]).filter(w=>w.bbox&&w.text.trim());
   const cx=w=>(w.bbox.x0+w.bbox.x1)/2,cy=w=>(w.bbox.y0+w.bbox.y1)/2;
-  const h=w=>w.bbox.y1-w.bbox.y0;
   const norm=t=>t.toLowerCase().replace(/[^a-z]/g,'');
   const anchors=[];
   for(const name of models){
-    const first=name.split(' ')[0].toLowerCase();
-    const hits=words.filter(w=>norm(w.text)===first);
+    const hits=words.filter(w=>norm(w.text)===name.split(' ')[0].toLowerCase());
     if(hits.length!==1)continue;
-    const w=hits[0];anchors.push({name,y:cy(w),right:w.bbox.x1,height:h(w)});
+    const w=hits[0];anchors.push({name,y:cy(w),right:w.bbox.x1,height:w.bbox.y1-w.bbox.y0});
   }
   anchors.sort((a,b)=>a.y-b.y);
   if(anchors.length!==4)return new Map();
   const spacing=anchors.slice(1).map((a,i)=>a.y-anchors[i].y).sort((a,b)=>a-b)[1];
-  if(spacing<=0)return new Map();
   const result=new Map();
   for(const a of anchors){
-    const numbers=words.filter(w=>Math.abs(cy(w)-a.y)<spacing*.47 && cx(w)>a.right && /^[-−]?[0-9.,]+$/.test(w.text.trim())).sort((a,b)=>cx(a)-cx(b));
-    // Join wrapped decimals by spatial alignment, not by reading order.
+    const numbers=words.filter(w=>Math.abs(cy(w)-a.y)<spacing*.49 && cx(w)>a.right && /^[-−]?[0-9.,]+$/.test(w.text.trim())).sort((a,b)=>a.bbox.x1-b.bbox.x1);
     const groups=[];
     for(const w of numbers){
-      const g=groups.find(g=>Math.abs(g.x-cx(w))<Math.max(h(w),a.height)*.8);
-      if(g){g.words.push(w);g.x=g.words.reduce((sum,v)=>sum+cx(v),0)/g.words.length}
-      else groups.push({x:cx(w),words:[w]});
+      // Orange right-aligns numbers: decimal prefix and suffix have different centers.
+      const g=groups.find(g=>Math.abs(g.right-w.bbox.x1)<Math.max(4,a.height*.65));
+      if(g){g.words.push(w);g.right=g.words.reduce((sum,v)=>sum+v.bbox.x1,0)/g.words.length}
+      else groups.push({right:w.bbox.x1,words:[w]});
     }
-    const cells=groups.sort((a,b)=>a.x-b.x).map(g=>g.words.sort((a,b)=>cy(a)-cy(b)).map(w=>w.text.trim()).join('').replace(/,/g,'.').replace(/−/g,'-'));
+    const cells=groups.sort((a,b)=>a.right-b.right).map(g=>g.words.sort((a,b)=>cy(a)-cy(b)).map(w=>w.text.trim()).join('').replace(/,/g,'.').replace(/−/g,'-'));
     if(cells.length===6&&cells.every((v,i)=>/^-?[01](?:\.\d+)?$/.test(v)&&Number(v)<=1&&Number(v)>=(i===5?-1:0)))result.set(a.name,cells);
   }
   return result;
@@ -425,13 +422,13 @@ bitmap=await createImageBitmap(file);
 const canvas=document.createElement('canvas'),scale=Math.min(3,2400/Math.max(bitmap.width,bitmap.height));
 canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
 worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')message('Odczytywanie tabeli: '+Math.round(m.progress*100)+'%')}});
-await worker.setParameters({tessedit_pageseg_mode:T.PSM.SINGLE_BLOCK,preserve_interword_spaces:'1'});
-const {data}=await worker.recognize(canvas);
+await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+const {data}=await worker.recognize(canvas,{}, {text:true,blocks:true,tsv:true});
 const spatial=parseGeometry(data); const linear=parseOCR(data.text); const found=new Map(); for(const name of models){const a=spatial.get(name),b=linear.get(name);if(a&&b&&a.some((x,i)=>Number(x)!==Number(b[i])))continue;if(a||b)found.set(name,a||b)}
-get('raw').textContent=data.text;
+get('raw').textContent=data.text||'(OCR nie zwrócił tekstu)';
 models.forEach((name,i)=>Array.from({length:6},(_,j)=>{$('ocr-cell-'+phase+'-'+i+'-'+j).value=found.get(name)?.[j]??''}));
-review.hidden=false;message('Rozpoznano '+found.size+' z 4 wierszy. Sprawdźcie wszystkie wartości; brakujące uzupełnijcie ręcznie.');
-}catch(e){message('Nie udało się odczytać obrazu. '+(e.message||'')+' Możecie wpisać wyniki ręcznie.')}finally{if(bitmap)bitmap.close();if(worker)try{await worker.terminate()}catch(e){}busy=false;read.disabled=false}};
+review.hidden=false;message('Rozpoznano '+found.size+' z 4 wierszy (wersja OCR 3). Sprawdźcie wszystkie wartości; brakujące uzupełnijcie ręcznie.');
+}catch(e){review.hidden=false;models.forEach((name,i)=>Array.from({length:6},(_,j)=>{$('ocr-cell-'+phase+'-'+i+'-'+j).value=''}));get('raw').textContent=String(e.message||e);message('Nie udało się odczytać obrazu. '+(e.message||'')+' Możecie uzupełnić tabelę obok podglądu.')}finally{if(bitmap)bitmap.close();if(worker)try{await worker.terminate()}catch(e){}busy=false;read.disabled=false}};
 apply.onclick=()=>{if(!confirm.checked)return;const rows=models.map((name,i)=>[name,...Array.from({length:6},(_,j)=>$('ocr-cell-'+phase+'-'+i+'-'+j).value.trim())].join('\t'));$('paste-'+phase).value=rows.join('\n');$('import-'+phase).click();const st=$('status-'+phase);message(st.textContent);if(st.className==='success-note'){review.hidden=true;confirm.checked=false;apply.disabled=true}};
 }
 })();
