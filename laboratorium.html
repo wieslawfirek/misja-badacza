@@ -405,6 +405,47 @@ function parseGeometry(data){
   }
   return result;
 }
+
+async function readNumericCells(worker,canvas,data,notify){
+ const words=(data.words||data.blocks?.flatMap(b=>b.paragraphs.flatMap(p=>p.lines.flatMap(l=>l.words)))||[]).filter(w=>w.bbox&&w.text.trim());
+ const norm=t=>t.toLowerCase().replace(/[^a-z]/g,'');
+ const cy=w=>(w.bbox.y0+w.bbox.y1)/2;
+ const anchors=models.map(name=>{const hits=words.filter(w=>norm(w.text)===name.split(' ')[0].toLowerCase());return hits.length===1?{name,y:cy(hits[0]),word:hits[0]}:null}).filter(Boolean).sort((a,b)=>a.y-b.y);
+ if(anchors.length!==4)return new Map();
+ const gaps=anchors.slice(1).map((a,i)=>a.y-anchors[i].y).sort((a,b)=>a-b),pitch=gaps[1];
+ if(pitch<8||gaps.some(g=>Math.abs(g-pitch)>pitch*.3))return new Map();
+ const ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height,pixels=ctx.getImageData(0,0,W,H).data;
+ // Locate the end of the model-name column using all recognized name words.
+ const nameParts=['logistic','regression','tree','random','forest','constant'];
+ const nameEnd=Math.max(...words.filter(w=>nameParts.includes(norm(w.text))).map(w=>w.bbox.x1));
+ if(!Number.isFinite(nameEnd)||nameEnd>W*.8)return new Map();
+ // Vertical ink projection across the four rows; spaces between numeric columns are blank.
+ const projection=new Uint32Array(W);
+ const y0=Math.max(0,Math.floor(anchors[0].y-pitch*.48)),y1=Math.min(H,Math.ceil(anchors[3].y+pitch*.48));
+ for(let x=Math.ceil(nameEnd+2);x<W;x++)for(let y=y0;y<y1;y++){const p=(y*W+x)*4;if(Math.max(pixels[p],pixels[p+1],pixels[p+2])<110)projection[x]++}
+ const runs=[];let start=-1;
+ for(let x=Math.ceil(nameEnd+2);x<=W;x++){if(x<W&&projection[x]>=Math.max(2,pitch*.025)){if(start<0)start=x}else if(start>=0){runs.push([start,x]);start=-1}}
+ // Merge character gaps within a number; keep the larger spaces between columns.
+ const height=anchors.map(a=>a.word.bbox.y1-a.word.bbox.y0).sort((a,b)=>a-b)[1];
+ const merged=[];for(const run of runs){const prev=merged[merged.length-1];if(prev&&run[0]-prev[1]<height*.30)prev[1]=run[1];else merged.push(run.slice())}
+ // Discard very narrow isolated marks, such as a selected-cell border.
+ const groups=merged.filter(g=>g[1]-g[0]>=height*.65);
+ if(groups.length!==6)return new Map();
+ const cuts=[Math.max(nameEnd+1,groups[0][0]-height*.25),...groups.slice(1).map((g,i)=>(groups[i][1]+g[0])/2),Math.min(W,groups[5][1]+height*.35)];
+ await worker.setParameters({tessedit_char_whitelist:'0123456789.,-−',tessedit_pageseg_mode:'6'});
+ const result=new Map();
+ for(let i=0;i<4;i++){const a=anchors[i],values=[];const top=Math.max(0,Math.round(a.y-pitch*.48)),bottom=Math.min(H,Math.round(a.y+pitch*.48));
+ for(let j=0;j<6;j++){
+ notify('Odczyt komórek: '+(i*6+j+1)+' z 24');
+ const left=Math.round(cuts[j]),right=Math.round(cuts[j+1]);
+ const crop=document.createElement('canvas');crop.width=right-left+32;crop.height=bottom-top+32;const c=crop.getContext('2d');c.fillStyle='white';c.fillRect(0,0,crop.width,crop.height);c.drawImage(canvas,left,top,right-left,bottom-top,16,16,right-left,bottom-top);
+ const im=c.getImageData(0,0,crop.width,crop.height);for(let k=0;k<im.data.length;k+=4){const v=Math.min(im.data[k],im.data[k+1],im.data[k+2])<135?0:255;im.data[k]=im.data[k+1]=im.data[k+2]=v}c.putImageData(im,0,0);
+ const {data:d}=await worker.recognize(crop);const value=d.text.trim().replace(/\s/g,'').replace(',','.').replace('−','-');
+ values.push(/^-?[01]\.\d{1,}$/.test(value)&&Number(value)<=1&&Number(value)>=(j===5?-1:0)?value:'');
+ }result.set(a.name,values);
+ }
+ return result;
+}
 const sample='Model AUC CA F1 Prec Recall MCC\nLogistic Regression 0.881 0.850 0.667 1.000 0.500 0.642\nTree 0.804 0.800 0.500 1.000 0.333 0.509\nRandom Forest 0.994 0.850 0.667 1.000 0.500 0.642\nConstant 0.500 0.700 0.000 0.000 0.000 0.000';
 for(const phase of ['eight','before','after','extra']){
 let file=null,url=null,busy=false;
@@ -425,9 +466,10 @@ worker=await T.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text'
 await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
 const {data}=await worker.recognize(canvas,{}, {text:true,blocks:true,tsv:true});
 const spatial=parseGeometry(data); const linear=parseOCR(data.text); const found=new Map(); for(const name of models){const a=spatial.get(name),b=linear.get(name);if(a&&b&&a.some((x,i)=>Number(x)!==Number(b[i])))continue;if(a||b)found.set(name,a||b)}
+if(found.size<4){const cells=await readNumericCells(worker,canvas,data,message);for(const [name,vals] of cells){if(!found.has(name))found.set(name,vals);}}
 get('raw').textContent=data.text||'(OCR nie zwrócił tekstu)';
 models.forEach((name,i)=>Array.from({length:6},(_,j)=>{$('ocr-cell-'+phase+'-'+i+'-'+j).value=found.get(name)?.[j]??''}));
-review.hidden=false;message('Rozpoznano '+found.size+' z 4 wierszy (wersja OCR 3). Sprawdźcie wszystkie wartości; brakujące uzupełnijcie ręcznie.');
+review.hidden=false;message('Rozpoznano '+[...found.values()].flat().filter(Boolean).length+' z 24 komórek (wersja OCR 4). Sprawdźcie wszystkie wartości; brakujące uzupełnijcie ręcznie.');
 }catch(e){review.hidden=false;models.forEach((name,i)=>Array.from({length:6},(_,j)=>{$('ocr-cell-'+phase+'-'+i+'-'+j).value=''}));get('raw').textContent=String(e.message||e);message('Nie udało się odczytać obrazu. '+(e.message||'')+' Możecie uzupełnić tabelę obok podglądu.')}finally{if(bitmap)bitmap.close();if(worker)try{await worker.terminate()}catch(e){}busy=false;read.disabled=false}};
 apply.onclick=()=>{if(!confirm.checked)return;const rows=models.map((name,i)=>[name,...Array.from({length:6},(_,j)=>$('ocr-cell-'+phase+'-'+i+'-'+j).value.trim())].join('\t'));$('paste-'+phase).value=rows.join('\n');$('import-'+phase).click();const st=$('status-'+phase);message(st.textContent);if(st.className==='success-note'){review.hidden=true;confirm.checked=false;apply.disabled=true}};
 }
