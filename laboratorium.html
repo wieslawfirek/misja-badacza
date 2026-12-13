@@ -319,7 +319,7 @@ const names=definitions.map(d=>d[0]);let result=null, demo=false;
 for(const phase of ['after'])$('v-'+phase).innerHTML=names.map((n,i)=>'<article class="model"><h3>'+esc(n)+'</h3><div class="metric-grid">'+keys.map(k=>metric('v-'+phase+'-'+i+'-'+k,labels[k],['auc','mcc','f1','pre'].includes(k))).join('')+'</div></article>').join('');
 function fill(phase,arr){names.forEach((n,i)=>{const a=arr.find(x=>x.name===n)||{};keys.forEach(k=>{$('v-'+phase+'-'+i+'-'+k).value=Number.isFinite(a[k])?String(a[k]):''})})}
 const studioPath='studio-plakatu.html';
-$('v-ten').onclick=()=>window.open(studioPath,'_blank','noopener');
+$('v-ten').onclick=()=>location.assign(studioPath);
 const modelPick=$('poster-model');
 modelPick.innerHTML=names.filter(x=>x!=='Constant').map(x=>'<option>'+esc(x)+'</option>').join('');
 function posterProject(){
