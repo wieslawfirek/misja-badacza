@@ -549,7 +549,7 @@ const group=(k,options)=>'<div class="group">'+options.map((opt,i)=>choose(k,i,o
 const guides={
  title:['Wymyślcie krótki tytuł o przewidywaniu HFZ. Możecie zadać pytanie.','Czy AI przewidzi, kto osiągnie strefę zdrowia?','Ankieta zamiast biegania? Sprawdzamy możliwości AI'],
  team:['Podajcie wspólną nazwę zespołu. Pomińcie nazwiska i dane uczestników.','Pogromcy Danych – klasa 7b'],
- aim:['Sprawdźcie w Orange, które odpowiedzi z ankiety otrzymał model. Upewnijcie się, że podczas prognozowania nie znał wyników biegu ani kategorii HFZ nowych osób.','Model znał wiek i płeć badanych osób, ich średni czas snu, liczbę treningów w tygodniu i czas spędzany przed ekranem.'],
+ aim:['Sprawdźcie w Orange, które odpowiedzi z ankiety otrzymał model.','Model znał wiek i płeć badanych osób, ich średni czas snu, liczbę treningów w tygodniu i czas spędzany przed ekranem.'],
  method:['Jak zebraliście dane? Podajcie osobno, ile osób dostarczyło danych do uczenia modelu, a ile do jego sprawdzenia.','Uczniowie wypełnili ankietę i wykonali beep test. W Orange wytrenowaliśmy model na danych 100 osób. Dla 20 kolejnych osób porównaliśmy prognozy z rzeczywistymi wynikami biegu.'],
  model:['Przepiszcie z raportu nazwę modelu, którego wyniki chcecie pokazać.','Tree, Random Forest lub Logistic Regression.'],
  total:['Policzcie osoby, dla których porównaliście prognozę z wynikiem biegu. Pomińcie osoby, na których danych model się uczył.','Model uczył się na danych 100 osób. Sprawdziliśmy go na 20 kolejnych osobach. Wpisujemy 20.'],
@@ -586,7 +586,7 @@ const field=(key,l,max,help='',rows=0,pl='')=>'<label class="field"><b>'+l+'</b>
 const check=(k,l)=>'<label class="check"><input type="checkbox" data-field="'+k+'" '+(get(k)?'checked':'')+'>'+l+'</label>';
 const sel=(k,l,options,nums=true)=>'<label class="field"><b>'+l+'</b><select data-field="'+k+'">'+options.map((o,i)=>'<option value="'+esc(nums?i:o)+'" '+(get(k)===(nums?i:o)?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>'+guidance(k,l);
 const pair=(a,b)=>'<div class="pair">'+a+b+'</div>';
-const checks=['Sprawdziliśmy dane z kartami. Model nie otrzymał wyniku biegu nowych osób.','Główny wniosek odpowiada na pytanie o trafność AI na nowych danych. Wyjaśniliśmy błędy modelu.','Osobno oceniliśmy hipotezy. Odróżniamy zależność od przyczyny.','Nie pokazujemy nazwisk, kodów, twarzy ani wyników pojedynczych osób.'];
+const checks=['Sprawdziliśmy dane z kartami.','Główny wniosek odpowiada na pytanie o trafność AI na nowych danych. Wyjaśniliśmy błędy modelu.','Osobno oceniliśmy hipotezy. Odróżniamy zależność od przyczyny.','Nie pokazujemy nazwisk, kodów, twarzy ani wyników pojedynczych osób.'];
 function issues(){
  let m=metrics(s),a=[];
  for(let [k,l] of Object.entries({title:'Tytuł',team:'Nazwa zespołu',aim:'Dane dostępne dla AI',method:'Uczestnicy i metoda',model:'Nazwa modelu',ai:'Ocena przewidywań',lead:'Główny wniosek o modelu AI',limit:'Ograniczenia',source:'Źródło danych'}))if(!s[k].trim())a.push(l);
