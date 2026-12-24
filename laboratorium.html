@@ -353,7 +353,7 @@ const keys=['ca','rec','pre','f1','auc','mcc'], labels={ca:'CA',rec:'Recall',pre
 const names=definitions.map(d=>d[0]);let result=null, demo=false;
 for(const phase of ['after'])$('v-'+phase).innerHTML=names.map((n,i)=>'<article class="model"><h3>'+esc(n)+'</h3><div class="metric-grid">'+keys.map(k=>metric('v-'+phase+'-'+i+'-'+k,labels[k],['auc','mcc','f1','pre'].includes(k))).join('')+'</div></article>').join('');
 function fill(phase,arr){names.forEach((n,i)=>{const a=arr.find(x=>x.name===n)||{};keys.forEach(k=>{$('v-'+phase+'-'+i+'-'+k).value=Number.isFinite(a[k])?String(a[k]):''})})}
-$('v-ten').onclick=()=>location.assign('studio-plakatu.html?v=27985d5');
+$('v-ten').onclick=()=>location.assign('studio-plakatu.html?v=3420671');
 function invalidate(){result=null;reportPending(9,false);$('v-results').hidden=true;$('v-error').hidden=true}
 const entry=$('verification-entry'), section=$('verification');const oldSections=[...document.querySelectorAll('.shell > .card.edit-only, .shell > #output, .shell > header.hero')].filter(x=>x!==entry);
 let oldVisibility=oldSections.map(x=>x.hidden),eightOpened=false;
