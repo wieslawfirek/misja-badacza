@@ -216,7 +216,8 @@ const opts4=()=>({test:false,tStat:'',pValue:'',scale:100});
 demo.headImage=null;
 
 const fixed=['Średnia dzienna liczba kroków','BMI'],units=['kroki/dzień','kg/m²'],votes=['Wybierzcie odpowiedź','Tak','Nie','Wyniki są niejednoznaczne'];
-function lockH(v,i){v.show=true;if(i<2)Object.assign(v,{label:fixed[i],unit:units[i],kind:1});if(v.kind===2){v.unit='%';v.test=false}return v}
+const requiredIdeas=['Uczniowie w strefie zdrowia (HFZ) robią średnio więcej kroków dziennie niż uczniowie poniżej tej strefy.','Uczniowie w strefie zdrowia (HFZ) mają niższe średnie BMI niż uczniowie poniżej tej strefy.'];
+function lockH(v,i){if(i<2&&!v.idea.trim())v.idea=requiredIdeas[i];v.show=true;if(i<2)Object.assign(v,{label:fixed[i],unit:units[i],kind:1});if(v.kind===2){v.unit='%';v.test=false}return v}
 function validPair(v){return [v.a,v.b].map(val).every(z=>Number.isFinite(z)&&(v.kind===2?z>=0&&z<=100:Math.abs(z)<=9999999))}
 function missingH(v,i){
  let a=[];
@@ -234,6 +235,7 @@ function missingH(v,i){
 demo.findings.forEach((v,i)=>lockH(Object.assign(v,opts4(),{kind:1,answer:'',vote:1}),i));
 Object.assign(demo.findings[0],{note:'Grupa w HFZ robiła średnio o 1600 kroków dziennie więcej.'});
 Object.assign(demo.findings[1],{a:'20,4',b:'19,8',idea:'Przewidywaliśmy niższe średnie BMI w grupie HFZ.',note:'Średnie BMI tej grupy było niższe o 0,6 kg/m².'});
+requiredIdeas.forEach((idea,i)=>demo.findings[i].idea=idea);
 Object.assign(demo.findings[2],{kind:2,answer:'TAK',unit:'%',label:'Klub sportowy',a:'35',b:'51,19',idea:'Uczniowie w HFZ częściej należą do klubu sportowego.',note:'W grupie HFZ odsetek członków klubu był wyższy o 16,19 pkt proc.'});
 
 function stat(v){
@@ -598,6 +600,7 @@ function exampleBox(name,items,title=items.length>1?'Zobacz przykłady':'Zobacz 
  return '<details class="guide"><summary aria-label="'+esc(title+' – '+name)+'">'+title+'</summary>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
 }
 function guideFor(key){
+ if(tab===3&&which<2&&key.endsWith('.idea'))return null;
  if(tab===3&&s.findings[which].kind===2){
  const g={a:['Wpiszcie odsetek tej odpowiedzi poniżej HFZ bez znaku %.','35'],b:['Wpiszcie odsetek tej samej odpowiedzi w HFZ bez znaku %.','51,19'],idea:['Przepiszcie hipotezę z karty pracy.','Uczniowie w HFZ częściej należą do klubu sportowego.'],note:['Porównajcie odsetki w obu grupach.','W grupie HFZ odsetek był wyższy o 16,19 punktu procentowego.'],type:['Wybierzcie sposób prezentacji odsetków.','Wykres ma skalę 0–100%.']};
  if(g[key.split('.').pop()])return g[key.split('.').pop()]
@@ -652,7 +655,7 @@ function panel(){
  out+='<p class="muted">Przedstawcie trzy hipotezy z zajęć 9. Dwie pierwsze dotyczą kroków i BMI. Trzecią wybierzcie spośród pozostałych hipotez zespołu.</p><div class="group">'+['1. Kroki','2. BMI','3. Własna'].map((l,i)=>btn('pick:'+i,l,i===which?'active':'')).join('')+'</div>';
  out+='<h3>'+(which<2?fixed[which]+' · obowiązkowa':'Hipoteza wybrana przez zespół')+'</h3>';
  if(which===2)out+=field(k+'label','Badana zmienna',45,'Wybierzcie inną zmienną niż liczba kroków i BMI.',0,'np. czas snu')+sel(k+'kind','Jaki rodzaj zmiennej analizujecie?',['Wybierzcie rodzaj zmiennej','Ilościowa – porównujemy średnie','Kategorialna – porównujemy odsetki'])+'<small>Dla skali 1–5 możecie wybrać porównanie średnich. To uproszczenie przyjęte w projekcie.</small>';
- out+=field(k+'idea','Nasza hipoteza',160,'Przepiszcie hipotezę z karty pracy.',3);
+ out+=field(k+'idea','Nasza hipoteza',160,which<2?'Hipoteza jest już wpisana. Uzupełnijcie wyniki obu grup i sformułujcie wniosek.':'Przepiszcie hipotezę z karty pracy.',3);
  if(!v.kind)return out;
  return out+(cat?field(k+'answer','Którą odpowiedź porównujecie?',42,'W obu grupach odczytajcie odsetek tej samej odpowiedzi.',0,'np. TAK – należy do klubu'):which===2?field(k+'unit','Jednostka',18,'',0,'np. godziny'):'')+
  '<h3>'+(cat?'Odsetki odpowiedzi (%)':'Średnie wartości'+(which<2?' ('+units[which]+')':''))+'</h3>'+
