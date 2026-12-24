@@ -603,17 +603,35 @@ function exampleBox(name,items,title=items.length>1?'Zobacz przykłady':'Zobacz 
  return '<details class="guide"><summary aria-label="'+esc(title+' – '+name)+'">'+title+'</summary>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
 }
 function guideFor(key){
- if(tab===3&&s.findings[which].kind===2&&key.endsWith('.pValue'))return ['Przepiszcie wartość p z tego samego testu chi-kwadrat.','Przy χ² = 1,11 i p = 0,292 nie stwierdzono istotnej różnicy w rozkładach odpowiedzi.'];
- if(tab===3&&which<2&&key.endsWith('.idea'))return null;
- if(tab===3&&s.findings[which].kind===2){
- const g={a:['Wpiszcie odsetek tej odpowiedzi poniżej HFZ bez znaku %.','35'],b:['Wpiszcie odsetek tej samej odpowiedzi w HFZ bez znaku %.','51,19'],idea:['Przepiszcie hipotezę z karty pracy.','Uczniowie w HFZ częściej należą do klubu sportowego.'],note:['Porównajcie odsetki w obu grupach.','W grupie HFZ odsetek był wyższy o 16,19 punktu procentowego.'],type:['Wybierzcie sposób prezentacji odsetków.','Wykres ma skalę 0–100%.']};
- if(g[key.split('.').pop()])return g[key.split('.').pop()]
+ if(tab===3){
+ const f=key.split('.').pop(),v=s.findings[which],cat=v.kind===2;
+ if(which<2){
+ const bmi=which===1, pair=bmi?['20,4','19,8']:['6800','8400'], metric=bmi?'średnie BMI':'średnia dzienna liczba kroków';
+ if(f==='idea')return null;
+ if(f==='a'||f==='b'){
+ const j=+(f==='b');
+ return ['Wpiszcie tylko liczbę. Jednostka jest już podana.', 'Przykład fikcyjny. '+(j?'Wśród uczniów w strefie zdrowia (HFZ)':'W grupie poniżej strefy zdrowia (HFZ)')+' '+metric+' wynosi '+pair[j]+(bmi?' kg/m²':'')+'. Wpiszcie '+pair[j]+'.']
+ }
+ if(f==='note')return ['Porównajcie średnie obu grup. Podajcie różnicę i odnieście ją do hipotezy.',bmi?'Średnie BMI wyniosło 19,8 kg/m² w grupie HFZ i 20,4 kg/m² w grupie poniżej HFZ. Zgodnie z hipotezą w pierwszej grupie było o 0,6 kg/m² niższe.':'Uczniowie w HFZ robili średnio 8400 kroków dziennie, a uczniowie poniżej HFZ – 6800. Różnica wyniosła 1600 kroków dziennie na korzyść grupy w HFZ, zgodnie z hipotezą.'];
+ if(f==='type')return ['Wybierzcie sposób prezentacji średnich.',bmi?'Pokażcie średnie BMI obu grup w kg/m², np. 20,4 i 19,8.':'Pokażcie średnią dzienną liczbę kroków obu grup, np. 6800 i 8400.'];
+ }else{
+ const name=v.label.trim()||'wybrana zmienna',ans=v.answer.trim()||'wybrana odpowiedź',unit=v.unit.trim();
+ const measure=cat?'Odsetek odpowiedzi „'+ans+'”':'Średnia dla zmiennej „'+name+'”';
+ const values=[v.a,v.b].map(x=>Number.isFinite(val(x))?fmt(val(x))+(cat?'%':unit?' '+unit:''):'…');
+ if(f==='label')return ['Wybierzcie inną zmienną niż liczba kroków i BMI.',cat?'Przynależność do klubu sportowego.':v.kind===1?'Liczba treningów w tygodniu.':'Liczba treningów w tygodniu lub przynależność do klubu sportowego.'];
+ if(f==='idea')return v.kind?['Przepiszcie hipotezę z karty pracy. Zachowajcie pierwotne przewidywanie.',measure+' w grupie HFZ będzie '+(cat?'wyższy lub niższy':'wyższa lub niższa')+' niż w grupie poniżej HFZ. Wybierzcie kierunek zgodny z Waszą hipotezą.']:null;
+ if(f==='unit')return ['Wpiszcie jednostkę wybranej zmiennej.', 'Dla liczby treningów w tygodniu wpiszcie „treningi/tydzień”, a dla oceny na skali 1–5 „punkty”.'];
+ if(f==='a'||f==='b')return [cat?'Wpiszcie odsetek tej samej odpowiedzi bez znaku %.':'Wpiszcie średnią bez jednostki.',measure+' w grupie '+(f==='a'?'poniżej HFZ':'w HFZ')+' wynosi '+values[+(f==='b')]+'.'];
+ if(f==='note')return ['Porównajcie obie grupy i oceńcie, czy wyniki są zgodne z przewidywaniem.',measure+' w grupie poniżej HFZ wynosi '+values[0]+', a w grupie w HFZ – '+values[1]+'.'];
+ if(cat&&f==='type')return ['Wybierzcie sposób prezentacji odsetków.','Wykres pokazuje odsetek odpowiedzi „'+ans+'” w skali 0–100%.'];
+ if(cat&&f==='pValue')return ['Przepiszcie wartość p z testu chi-kwadrat.','Przy χ² = 1,11 i p = 0,292 nie stwierdzono istotnej różnicy w rozkładach odpowiedzi.'];
+ }
  }
 return tab>=2?guides[key.split('.').pop()]:null}
 
 const guidance=(key,l,help='')=>{
  const g=guideFor(key);
- return g?'<small class="tip">'+esc(g[0])+'</small>'+exampleBox(l,g.slice(1)):help?'<small>'+help+'</small>':'';
+ return g?'<small class="tip">'+esc(g[0])+'</small>'+exampleBox(l,g.slice(1)).replace('<details ', '<details data-guidekey=+key+ '):help?'<small>'+help+'</small>':'';
 };
 const field=(key,l,max,help='',rows=0,pl='')=>'<label class="field"><b>'+l+'</b>'+(rows?'<textarea rows="'+rows+'"':'<input type="text" '+(max===8?'inputmode="decimal"':'')+' value="'+esc(get(key))+'"')+' maxlength="'+max+'" data-field="'+key+'" placeholder="'+esc(pl)+'">'+(rows?esc(get(key))+'</textarea>':'')+'</label>'+guidance(key,l,help);
 const check=(k,l)=>'<label class="check"><input type="checkbox" data-field="'+k+'" '+(get(k)?'checked':'')+'>'+l+'</label>';
@@ -658,10 +676,10 @@ function panel(){
  let cat=v.kind===2;
  out+='<p class="muted">Przedstawcie trzy hipotezy z zajęć 9. Dwie pierwsze dotyczą kroków i BMI. Trzecią wybierzcie spośród pozostałych hipotez zespołu.</p><div class="group">'+['1. Kroki','2. BMI','3. Własna'].map((l,i)=>btn('pick:'+i,l,i===which?'active':'')).join('')+'</div>';
  out+='<h3>'+(which<2?fixed[which]+' · obowiązkowa':'Hipoteza wybrana przez zespół')+'</h3>';
- if(which===2)out+=field(k+'label','Badana zmienna',45,'Wybierzcie inną zmienną niż liczba kroków i BMI.',0,'np. czas snu')+sel(k+'kind','Jaki rodzaj zmiennej analizujecie?',['Wybierzcie rodzaj zmiennej','Ilościowa – porównujemy średnie','Kategorialna – porównujemy odsetki'])+'<small>Dla skali 1–5 możecie wybrać porównanie średnich. To uproszczenie przyjęte w projekcie.</small>';
+ if(which===2)out+=field(k+'label','Badana zmienna',45,'Wybierzcie inną zmienną niż liczba kroków i BMI.',0,'Wpiszcie nazwę zmiennej')+sel(k+'kind','Jaki rodzaj zmiennej analizujecie?',['Wybierzcie rodzaj zmiennej','Ilościowa – porównujemy średnie','Kategorialna – porównujemy odsetki'])+'<small>Dla skali 1–5 możecie wybrać porównanie średnich. To uproszczenie przyjęte w projekcie.</small>';
  out+=field(k+'idea','Nasza hipoteza',160,which<2?'Hipoteza jest już wpisana. Uzupełnijcie wyniki obu grup i sformułujcie wniosek.':'Przepiszcie hipotezę z karty pracy.',3);
  if(!v.kind)return out;
- return out+(cat?field(k+'answer','Którą odpowiedź porównujecie?',42,'W obu grupach odczytajcie odsetek tej samej odpowiedzi.',0,'np. TAK – należy do klubu'):which===2?field(k+'unit','Jednostka',18,'',0,'np. godziny'):'')+
+ return out+(cat?field(k+'answer','Którą odpowiedź porównujecie?',42,'W obu grupach odczytajcie odsetek tej samej odpowiedzi.',0,'np. TAK'):which===2?field(k+'unit','Jednostka',18,'',0,'Jednostka zmiennej'):'')+
  '<h3>'+(cat?'Odsetki odpowiedzi (%)':'Średnie wartości'+(which<2?' ('+units[which]+')':''))+'</h3>'+
  groupLabels.map((l,i)=>field(k+(i?'b':'a'),l,14,cat?'Odsetek od 0 do 100, bez znaku %.':'Średnia w grupie '+i)).join('')+'<div id="chartHelp" aria-live="polite"></div>'+
  sel(k+'type','Sposób prezentacji',['Wykres słupkowy',cat?'Dwa odsetki':'Dwie liczby','Własny wykres'])+(v.type===2?upload(k+'image')+(v.image?'<label class="sizeControl"><b>Wielkość wykresu · <span id="scaleNum"></span></b><input type="range" min="45" max="100" step="1" value="'+v.scale+'" data-field="'+k+'scale"></label><small>100% wypełnia dostępne miejsce z zachowaniem proporcji. Aby powiększyć wykres, usuńcie marginesy przez „Kadruj”.</small>':''):'')+
@@ -827,6 +845,11 @@ aside.addEventListener('input',e=>{
  if(!q.kind){change(k);q.kind=v;if(v===2){q.test=false;q.unit='%'}refresh(true);return}
  }
  change(k);set(k,v);
+ if(tab===3&&which===2&&el.tagName!=='SELECT'){
+ for(const det of aside.querySelectorAll('details[data-guidekey]')){
+ const g=guideFor(det.dataset.guidekey);if(g)det.querySelectorAll('p').forEach((p,i)=>p.textContent=g[i+1]||'')
+ }
+ }
  if(k.endsWith('.kind')){let q=s.findings[2];Object.assign(q,{unit:v===2?'%':'',test:false,vote:0,a:'',b:'',answer:'',type:0,image:null,tStat:'',pValue:''})}
 
 
