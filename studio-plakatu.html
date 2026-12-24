@@ -201,12 +201,12 @@ const colors=[
 const styles=['Naukowy','Popularnonaukowy','Infograficzny'],topics=['Badanie','Hipotezy','Model AI'],sections=['Wygląd','Układ','Badanie','Hipotezy','Model AI','Wnioski','Kontrola'];
 const mainQuestion='Czy na podstawie danych zebranych w ankiecie model AI potrafi przewidzieć, kto osiągnie strefę zdrowia (HFZ) w beep teście, a kto jej nie osiągnie?';
 const definition='Strefa zdrowia (ang. Healthy Fitness Zone, HFZ) to zakres wyników beep testu wskazujący na poziom wydolności krążeniowo-oddechowej sprzyjający zdrowiu. Aby ją osiągnąć, należy przebiec określoną liczbę 20-metrowych odcinków, zależną od wieku i płci. Osiągnięcie i utrzymanie tej strefy powinno być celem każdego z nas, stosownie do indywidualnych możliwości zdrowotnych.';
-const constantDef='Model odniesienia (Constant) zawsze przewiduje wynik najczęstszy w danych treningowych. Porównanie pokazuje, czy dane z ankiety pomagają trafniej przewidywać HFZ.';
+const constantDef='Constant zawsze przewiduje częstszy wynik w danych treningowych. Sprawdźcie, który model ma więcej trafień.';
 const demo={
- version:'ZBADAI-10.4',demo:true,style:1,pal:0,art:0,portrait:false,layout:0,order:[0,2,1],compare:false,headline:0,font:0,
+ version:'ZBADAI-10.4',demo:true,style:1,pal:0,art:0,portrait:false,layout:0,order:[0,2,1],compare:true,headline:0,font:0,
  title:'Czy AI przewidzi, kto osiągnie HFZ?',team:'Zespół Szybki Krok',aim:'Z ankiety model znał m.in. wiek, czas snu i liczbę treningów. Nie znał wyniku biegu nowych osób.',
  method:'Model uczył się na danych 100 osób. Dla 20 kolejnych porównaliśmy prognozy z rzeczywistym wynikiem beep testu.',
- model:'Random Forest',total:'20',below:'8',miss:'3',falsepos:'1',constant:'12',ai:'Najczęściej model mylił się, przewidując osiągnięcie HFZ przez osoby, które jej nie osiągnęły.',aiGraph:0,
+ model:'Random Forest',total:'20',below:'8',miss:'3',falsepos:'1',constant:'12',ai:'Nasz model miał o 4 trafienia więcej niż Constant. Przeoczył jednak 3 osoby poniżej HFZ.',aiGraph:0,
  findings:[{show:true,label:'Dzienna liczba kroków',unit:'kroki',a:'6800',b:'8400',idea:'Przewidywaliśmy więcej kroków w grupie HFZ.',note:'Różnica wyniosła średnio 1600 kroków dziennie. Wynik wspiera naszą hipotezę.',type:0,image:null},
  {show:false,label:'Treningi w tygodniu',unit:'treningi',a:'2',b:'2,1',idea:'Grupa HFZ trenuje częściej.',note:'Różnica jest mała. Trudno ocenić, czy to stała zależność.',type:0,image:null},
  {show:false,label:'Długość snu',unit:'godziny',a:'8,1',b:'8,3',idea:'Osoby w HFZ śpią dłużej.',note:'Różnica wyniosła 12 minut. To niewielka przewaga.',type:0,image:null}],lead:'AI trafnie przewidziała wynik 16 z 20 osób, ale popełniła oba rodzaje błędów.',limit:'Sprawdziliśmy model tylko na 20 nowych osobach. Nie wiemy, czy byłby równie trafny w innej szkole.',extra:'',extraLabel:'Co dalej?',showExtra:false,source:'Pomiary zespołu i wyniki z Orange Data Mining',focus:0,aiImage:null,check:[false,false,false,false]
@@ -262,7 +262,7 @@ const titles=['Prognozowanie osiągnięcia HFZ w beep teście',demo.title,'AI i 
 const metrics=s=>{
  let [n,m,f,c]=[s.total,s.miss,s.falsepos,s.constant].map(val),good=n-m-f,ok=[n,m,f].every(x=>Number.isInteger(x)&&x>=0)&&n>0&&good>=0;
  let below=val(s.below),validBelow=ok&&Number.isInteger(below)&&below>=m&&below<=n-f;
- return {n,m,f,c,good,ok,below,validBelow,pct:ok?fmt(Math.round(1000*good/n)/10)+'%':'–',base:s.compare&&Number.isInteger(c)&&c>=0&&c<=n}
+ return {n,m,f,c,good,ok,below,validBelow,pct:ok?fmt(Math.round(1000*good/n)/10)+'%':'–',base:ok&&Number.isInteger(c)&&c>=0&&c<=n}
 };
 function poster(s){
  const [name,I,B,A,F,T]=colors[s.pal],theme={ink:I,base:B,accent:A,paper:F,tint:T};
@@ -336,7 +336,7 @@ function poster(s){
  section(sci?'Weryfikacja modelu AI':pop?'Jak wypadła AI?':'Trafność modelu AI',x,y,w*.68,mark);
  t(s.model||'Wasz model',x+w*.69,y,w*.31,33,19,'b',fg,'right');
  y+=40;h-=40;
- if(s.compare){
+ {
  let sh=h*.236,sy=y+h-sh;
  L(x,sy,x+w,sy,mark,1);
  let cw=w*.345;
@@ -583,7 +583,7 @@ const guides={
  falsepos:['Ile osób osiągnęło HFZ, choć model przewidział wynik poniżej tej strefy?','Uczennica osiągnęła HFZ, choć model przewidział, że jej nie osiągnie. To jedno fałszywe wskazanie.'],
  constant:['Podajcie liczbę trafień dla tych samych osób, na których sprawdziliście wybrany model.','Constant miał 14 trafień na 20 (70%), a Tree 16 na 20 (80%). Wpisujemy 14. Tree miał o dwa trafienia więcej.'],
  aiGraph:['Wybierzcie, co ma być widoczne od razu – procent, liczba trafień na tle całej próby lub Wasz wykres.','16 trafień na 20 można pokazać jako 80% lub 16 z 20.'],
- ai:['Co model robił dobrze? Który błąd zdarzał się częściej i dlaczego ma znaczenie? Jeśli porównaliście modele, uwzględnijcie wynik Constant.','Model trafił w większości przypadków, ale przeoczył trzy osoby poniżej HFZ. Na podstawie samej prognozy moglibyśmy nie zauważyć ich trudności.'],
+ ai:['Co model robił dobrze? Który błąd zdarzał się częściej i dlaczego ma znaczenie? Porównajcie liczbę trafień wybranego modelu i modelu Constant.','Model trafił w większości przypadków, ale przeoczył trzy osoby poniżej HFZ. Na podstawie samej prognozy moglibyśmy nie zauważyć ich trudności.'],
  label:['Nazwijcie cechę, którą porównaliście w obu grupach.','Średni czas snu, liczba treningów w tygodniu lub średnia dzienna liczba kroków.'],
  idea:['Wpiszcie pełną hipotezę. Zachowajcie przewidywanie sprzed badania, nawet jeśli wynik Was zaskoczył.','Osoby, które osiągają strefę zdrowia w beep teście, śpią średnio dłużej niż osoby, które jej nie osiągają.'],
  type:['Dobierzcie sposób pokazania wyniku do tego, co czytelnik ma zauważyć.','Wykres słupkowy ułatwia porównanie średnich. Dwie liczby pokazują dokładne wartości. Jeśli macie już czytelny wykres, wybierzcie „Własny wykres”.'],
@@ -637,13 +637,13 @@ const field=(key,l,max,help='',rows=0,pl='')=>'<label class="field"><b>'+l+'</b>
 const check=(k,l)=>'<label class="check"><input type="checkbox" data-field="'+k+'" '+(get(k)?'checked':'')+'>'+l+'</label>';
 const sel=(k,l,options,nums=true)=>'<label class="field"><b>'+l+'</b><select data-field="'+k+'">'+options.map((o,i)=>'<option value="'+esc(nums?i:o)+'" '+(get(k)===(nums?i:o)?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>'+guidance(k,l);
 const pair=(a,b)=>'<div class="pair">'+a+b+'</div>';
-const checks=['Sprawdziliśmy dane z kartami.','Główny wniosek odpowiada na pytanie o trafność AI na nowych danych. Wyjaśniliśmy błędy modelu.','Osobno oceniliśmy hipotezy. Odróżniamy zależność od przyczyny.','Nie pokazujemy nazwisk, kodów, twarzy ani wyników pojedynczych osób.'];
+const checks=['Sprawdziliśmy dane z kartami i porównaliśmy nasz model z modelem Constant na tej samej grupie.','Główny wniosek odpowiada na pytanie o trafność AI na nowych danych. Wyjaśniliśmy błędy modelu.','Osobno oceniliśmy hipotezy. Odróżniamy zależność od przyczyny.','Nie pokazujemy nazwisk, kodów, twarzy ani wyników pojedynczych osób.'];
 function issues(){
  let m=metrics(s),a=[];
  for(let [k,l] of Object.entries({title:'Tytuł',team:'Nazwa zespołu',aim:'Dane dostępne dla AI',method:'Uczestnicy i metoda',model:'Nazwa modelu',ai:'Ocena przewidywań',lead:'Główny wniosek o modelu AI',limit:'Ograniczenia',source:'Źródło danych'}))if(!s[k].trim())a.push(l);
  if(s.showExtra&&!s.extra.trim())a.push('Uzupełnijcie dodatkową sekcję.');
  if(!m.ok)a.push('Sprawdźcie liczebność próby AI i oba rodzaje błędów.');
- if(s.compare&&!m.base)a.push('Sprawdźcie liczbę trafień Constant.');
+ if(!m.base)a.push('Model AI – uzupełnijcie porównanie z modelem Constant.');
  if(s.aiGraph===2&&!s.aiImage)a.push('Wstawcie wykres AI lub wybierzcie inny widok.');
 
  s.findings.forEach((v,i)=>{a.push(...missingH(v,i).map(msg=>'Hipoteza '+(i+1)+' · '+msg));
@@ -655,7 +655,14 @@ function issues(){
  });
  return a.concat([...pic.warn])
 }
-function score(){let m=metrics(s);return m.ok?'<div class="box done"><b>'+m.pct+' trafnych prognoz</b>'+m.good+' z '+m.n+' trafień. Błędy łącznie – '+(m.m+m.f)+'.'+(s.compare&&!m.base?' Sprawdźcie Constant.':'')+'</div>':'<div class="box warn">Podajcie liczbę nowych osób i oba rodzaje błędów. Suma błędów nie może przekraczać liczby osób.</div>'}
+function score(){
+ const m=metrics(s);
+ if(!m.ok)return '<div class="box warn">Podajcie liczbę osób i oba rodzaje błędów. Suma błędów nie może przekraczać liczby osób.</div>';
+ const hits=n=>n+' z '+m.n+' ('+fmt(Math.round(1000*n/m.n)/10)+'%)';
+ const line='<b>Wybrany model</b> · '+hits(m.good)+'<br>';
+ if(!m.base)return '<div class="box warn">'+line+'Wpiszcie liczbę trafień modelu Constant od 0 do '+m.n+' (liczba całkowita).</div>';
+ return '<div class="box done">'+line+'<b>Constant</b> · '+hits(m.c)+'<br>'+(m.good===m.c?'Oba modele miały tyle samo trafień.':m.good>m.c?'Wybrany model miał więcej trafień.':'Constant miał więcej trafień.')+'</div>'
+}
 function upload(k){return '<div class="box">Wstawcie wykres PNG lub JPG bez danych osobowych. Sprawdźcie nazwy grup, osie i jednostki. Użyjcie „Kadruj”, żeby usunąć zbędne marginesy.<div class="row">'+btn('upload:'+k,get(k)?'Zmień wykres':'Wstaw wykres')+(get(k)?btn('crop:'+k,'Kadruj')+btn('remove:'+k,'Usuń'):'')+'</div></div>'}
 const exampleNotice=()=>s.demo&&tab>1?'<div class="box warn">To wzór z fikcyjnymi wynikami. Aby zacząć z czystymi polami, wybierzcie „Własny plakat”.<br>'+btn('custom','Własny plakat','mini')+'</div>':'';
 const preset=i=>({style:i,pal:[4,0,6][i],art:[1,0,2][i],order:[0,2,1],headline:i,font:0,layout:0});
@@ -686,7 +693,7 @@ function panel(){
  sel(k+'vote','Czy wyniki wspierają Waszą hipotezę?',votes)+field(k+'note','Wniosek badawczy',200,'Porównajcie obie grupy. Odwołajcie się do liczb i unikajcie wniosków o przyczynach.',4)+(cat?check(k+'test','Dodaj wynik testu chi-kwadrat (χ²) – zadanie dodatkowe')+(v.test?'<small class="tip">Przepiszcie χ² i p z widżetu Box Plot w Orange. Test porównuje rozkład wszystkich odpowiedzi w obu grupach HFZ. Wykres pokazuje odsetek jednej wybranej odpowiedzi.</small>'+field(k+'tStat','Wartość statystyki χ²',18,'Wpiszcie liczbę równą zero lub większą.',0,'np. 1,11')+field(k+'pValue','Wartość p (p-value)',22,'',0,'np. 0,292 lub p < 0,001')+'<div id="statHelp" aria-live="polite"></div><small>Sprawdźcie na wykresie, w której grupie wybrana odpowiedź występuje częściej. Sam wynik testu nie wskazuje kierunku różnicy.</small>':''):check(k+'test','Chcemy przedstawić wyniki testu t-Studenta (zadanie dodatkowe)')+(v.test?field(k+'tStat','Wartość statystyki t',18,'Zachowajcie znak wyniku.',0,'np. −2,47')+field(k+'pValue','Wartość p (p-value)',22,'Można użyć przecinka lub kropki.',0,'np. 0,018 lub p < 0,001')+'<div id="statHelp" aria-live="polite"></div><small>Sprawdźcie także kierunek różnicy. Czy wyższa średnia wystąpiła w przewidywanej grupie?</small>':''))
 
  }
- if(tab===4)return out+'<p class="muted">Przygotujcie wyniki weryfikacji modelu AI z zajęć 9. Wszystkie liczby powinny dotyczyć tego samego modelu i tej samej grupy osób, na których danych sprawdziliście model.</p>'+field('model','Wybrany model',35,'',0,'Np. Tree')+field('total','Liczba wyników osób użytych do testowania modelu AI',8)+field('miss','Liczba przeoczeń',8,'Model przewidział osiągnięcie HFZ, choć osoba nie osiągnęła tej strefy.')+field('falsepos','Liczba fałszywych wskazań',8,'Model przewidział wynik poniżej HFZ, a osoba osiągnęła HFZ.')+exampleBox('Trafność',['Na 20 osób przypadają 3 przeoczenia i 1 fałszywe wskazanie.','20 − 3 − 1 = 16 trafień.','16 ÷ 20 × 100% = 80%. Model poprawnie przewidział wynik 16 z 20 osób.'],'Jak Studio oblicza skuteczność modelu?')+check('compare','Chcemy porównać nasz model z modelem odniesienia (Constant).')+'<small>Model odniesienia to prosta reguła, z którą porównujemy trafność AI.</small>'+(s.compare?'<div class="box">'+constantDef+'</div>'+field('constant','Liczba trafień Constant',8,'Wpiszcie wynik dla tej samej grupy nowych osób.'):'')+'<div id="score">'+score()+'</div>'+sel('aiGraph','Prezentacja trafień',['Procent','Trafienia / próba','Własny wykres'])+(s.aiGraph===2?upload('aiImage'):s.style===2?'<p class="muted">Pierścień pokazuje odsetek trafnych prognoz.</p>':'<p class="muted">Przy maksymalnie 50 osobach pełne koło oznacza trafienie, a puste koło błąd.</p>')+field('ai','Wasza ocena modelu',165,'Co model robi dobrze? Jakie błędy są ważne? Jeśli wybraliście porównanie, uwzględnijcie też Constant.',4);
+ if(tab===4)return out+'<p class="muted">Przygotujcie wyniki weryfikacji modelu AI z zajęć 9. Porównajcie wybrany model z modelem Constant na tej samej grupie testowej.</p>'+field('model','Wybrany model',35,'',0,'Np. Tree')+field('total','Liczba wyników osób użytych do testowania modelu AI',8)+field('miss','Liczba przeoczeń',8,'Model przewidział osiągnięcie HFZ, choć osoba nie osiągnęła tej strefy.')+field('falsepos','Liczba fałszywych wskazań',8,'Model przewidział wynik poniżej HFZ, a osoba osiągnęła HFZ.')+exampleBox('Trafność',['Na 20 osób przypadają 3 przeoczenia i 1 fałszywe wskazanie.','20 − 3 − 1 = 16 trafień.','16 ÷ 20 × 100% = 80%. Model poprawnie przewidział wynik 16 z 20 osób.'],'Jak Studio oblicza skuteczność modelu?')+'<h3>Obowiązkowe porównanie z modelem Constant</h3><div class="box">'+constantDef+'</div>'+field('constant','Liczba trafień modelu Constant (wymagane)',8,'',0,'np. 12')+'<div id="score">'+score()+'</div>'+sel('aiGraph','Prezentacja trafień',['Procent','Trafienia / próba','Własny wykres'])+(s.aiGraph===2?upload('aiImage'):s.style===2?'<p class="muted">Pierścień pokazuje odsetek trafnych prognoz.</p>':'<p class="muted">Przy maksymalnie 50 osobach pełne koło oznacza trafienie, a puste koło błąd.</p>')+field('ai','Wasza ocena modelu',165,'Co model robi dobrze? Jakie błędy są ważne? Uwzględnijcie wynik modelu Constant.',4);
  if(tab===5)return out+sel('headline','Nagłówek wyróżnienia',['Wniosek o skuteczności AI','Czy można zaufać AI?','AI w naszej próbie'])+field('lead','Jak dobrze AI przewidziała, kto osiągnie HFZ?',185,'Podajcie liczbę trafień na nowych danych i wyjaśnijcie, co oznacza jeden z błędów. Wnioski o hipotezach wpiszcie osobno w „Hipotezach”.',3)+field('limit','Granice wniosków',210,'Co ogranicza zaufanie do wyników? Czego nie wiemy?',4)+check('showExtra','Dodaj własną sekcję')+(s.showExtra?field('extraLabel','Nagłówek',30)+field('extra','Treść',140,'Np. co warto zbadać w następnej próbie?',3):'')+field('source','Źródło danych',110,'Np. pomiary zespołu i wyniki z Orange.',2);
  let errs=issues();
  return out+'<h3>Kompletność hipotez</h3>'+s.findings.map((v,i)=>'<div class="box '+(missingH(v,i).length?'warn':'done')+'">'+(i+1)+'. '+(fixed[i]||'Wybrana hipoteza')+' · '+(missingH(v,i).length?'do uzupełnienia':'uzupełniona')+'</div>').join('')+(errs.length?'<div class="box warn"><b>Do sprawdzenia</b><ul>'+errs.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul></div>':'<div class="box done">Pola są uzupełnione. Sprawdźcie teraz treść.</div>')+checks.map((q,i)=>check('check.'+i,q)).join('')+'<hr><h3>Recenzja koleżeńska</h3><p class="muted">Zamieńcie się stanowiskami z innym zespołem. Wypełnijcie Kartę pracy 2 „Recenzja koleżeńska”. Przeczytajcie otrzymane uwagi i zdecydujcie, które wykorzystacie. Po poprawkach sprawdźcie plakat ponownie.</p><h3>Zanim zakończycie pracę</h3><p class="muted">Zachowajcie dwa pliki. „Zapisz projekt” pobiera plik JSON do dalszej edycji. W „Pobierz plakat” wybierzcie PDF do wydruku lub przekazania nauczycielowi. Otwórzcie PDF i sprawdźcie czytelność tekstów i wykresów.</p><div class="stack">'+btn('view','Duży podgląd')+btn('save','Zapisz projekt')+btn('export','Pobierz plakat','primary')+btn('custom','Nowy pusty plakat')+btn('erase','Usuń szkic z przeglądarki')+btn('help','Pomoc i wersja offline')+'</div>'
@@ -695,6 +702,8 @@ function help(){
  modal('Jak zacząć?',`<ol><li>Obejrzyjcie trzy przykłady. W każdym znajdźcie pytanie o AI i definicję strefy zdrowia (HFZ). Te dwa elementy pojawiają się automatycznie.</li><li>Wybierzcie <b>Własny plakat</b>. Zachowacie wygląd, a pola na wyniki będą puste.</li><li>W „Badaniu” wskażcie dane wejściowe. W „Modelu AI” oceńcie trafność na nowych osobach. Następnie w „Hipotezach” porównajcie grupy. Własne wykresy możecie kadrować. Opcjonalnie dodajcie wynik testu t-Studenta dla średnich lub testu chi-kwadrat dla rozkładu odpowiedzi w trzeciej hipotezie. Plik PDF służy do odczytu wyników.</li><li>Klikajcie sekcje na plakacie, aby pisać i poprawiać teksty. W zakładce <b>Układ</b> wybierzecie orientację i proporcje. Kolejność jest stała. Kliknięcie <b>Przykład</b> otworzy osobny podgląd. Zamknijcie go, aby wrócić do pracy.</li><li>Wykonajcie <b>Kontrolę</b>. Zapiszcie projekt JSON do dalszej edycji oraz gotowy plakat PDF.</li></ol><p>Praca odbywa się w tej przeglądarce. Przed zamknięciem zapiszcie plik projektu. Po pobraniu plików na wspólnym komputerze wybierzcie „Kontrola” → „Usuń szkic z przeglądarki”.</p><div class="stack">`+btn('offline','Pobierz kreator offline (HTML)','primary')+btn('legal','Informacje o fontach')+btn('close','Wróć do plakatu')+'</div>')
 }
 function openExport(){
+ if(!metrics(s).base)return modal('Uzupełnijcie porównanie z modelem Constant','<p>Przed pobraniem plakatu wpiszcie wyniki obu modeli dla tej samej grupy testowej. Możecie już teraz zapisać projekt do dalszej pracy.</p><div class="stack">'+btn('toAI','Przejdź do modelu AI','primary')+btn('save','Zapisz projekt do edycji')+btn('close','Wróć')+'</div>');
+
  let a=issues(),ok=s.check.every(Boolean);
  modal('Pobierz plakat',(s.demo?'<div class="box">To przykład z fikcyjnymi wynikami. Plakat będzie oznaczony jako przykład.</div>':a.length||!ok?'<div class="box warn">Zostały elementy do sprawdzenia. Możecie pobrać wersję roboczą.'+btn('check','Przejdź do kontroli','full')+'</div>':'<div class="box done">Plakat jest gotowy do pobrania.</div>')+
  '<label class="field"><b>Format papieru</b><select id="size">'+[['A1',594,841],['A2',420,594],['A3',297,420],['A4',210,297]].map(([k,a,b],i)=>'<option value="'+k+'" '+(i===1?'selected':'')+'>'+k+' · '+(s.portrait?a+' × '+b:b+' × '+a)+' mm</option>').join('')+'</select></label><p class="muted">PDF zachowuje ostre litery i wykresy. Jakość wstawionych obrazów zależy od ich rozdzielczości.</p><div class="stack">'+btn('pdf','Pobierz PDF','primary')+btn('png','Pobierz PNG · 3200 px')+btn('save','Zapisz projekt do edycji')+'</div>')
@@ -743,7 +752,7 @@ function validate(o){
  if(Array.isArray(tpl)){if(!Array.isArray(src)||tpl.length!==src.length)bad();return tpl.map((q,i)=>read(q,src[i]))}
  if(typeof tpl==='object'){let a={};for(let k of Object.keys(tpl))a[k]=read(tpl[k],src[k]);return a}
  if(typeof src==='string'&&src.length>500)bad();if(typeof src==='number'&&(!Number.isInteger(src)||src<0))bad();return src};
- t=read(t,o);if(t.style>2||t.art>9||(t.art===9&&!t.headImage)||t.pal>=colors.length||t.layout>2||t.font>3||t.headline>2||t.aiGraph>2||t.order.slice().sort().join()!=='0,1,2'||t.findings.some(q=>q.type>2||q.scale<45||q.scale>100)||t.findings.filter(q=>q.show).length>3)bad();t.findings.forEach((v,i)=>{if(v.kind>2||v.vote>3)bad();lockH(v,i)});return t
+ t=read(t,o);if(!t.compare){t.constant="";t.check.fill(false)}t.compare=true;if(t.style>2||t.art>9||(t.art===9&&!t.headImage)||t.pal>=colors.length||t.layout>2||t.font>3||t.headline>2||t.aiGraph>2||t.order.slice().sort().join()!=='0,1,2'||t.findings.some(q=>q.type>2||q.scale<45||q.scale>100)||t.findings.filter(q=>q.show).length>3)bad();t.findings.forEach((v,i)=>{if(v.kind>2||v.vote>3)bad();lockH(v,i)});return t
 }
 $('#loadfile').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{
  if(f.size>60000000)throw Error('Za duży plik projektu.');let data=JSON.parse(await f.text()),value=validate(data);change();s=value;if(!s.demo)previous=null;which=0;zoom=1;go(0);pending=false;$('#changes').textContent='Projekt otwarty';if(data.legacy)modal('Wczytano starszy projekt','<p>W nowej wersji mieszczą się trzy hipotezy. Dopasowaliśmy kroki i BMI według nazw. Z pozostałych hipotez wczytaliśmy jedną. Sprawdźcie wybór, rodzaj zmiennej i wnioski. Zachowajcie pierwotny plik JSON, jeśli zawierał więcej wpisów. Sprawdźcie, czy opis badania odpowiada pytaniu o dane z ankiety.</p>'+btn('close','Rozumiem','primary full'));else notice('Wczytano projekt.')}catch(err){notice(err instanceof SyntaxError?'Wybierzcie plik JSON Studia plakatu.':err.message)}};
@@ -814,7 +823,7 @@ const actions={
  open:()=>previous?modal('Otwórz projekt','<p>Wczytanie projektu zastąpi dotychczasowy szkic.</p><div class="stack">'+btn('backup','Zapisz poprzedni projekt (JSON)')+btn('load','Wybierz plik JSON','primary')+'</div>'):pending?modal('Otwórz projekt','<p>Otworzenie innego pliku zastąpi bieżącą pracę. Możecie ją teraz zapisać.</p><div class="stack">'+btn('save','Zapisz bieżący projekt')+btn('load','Wybierz plik JSON','primary')+'</div>'):actions.load(),
  load:()=>{dia.close();$('#loadfile').click()},save,help,offline:()=>download(original,'Studio-plakatu-offline.html','text/html;charset=utf-8'),
  legal:()=>modal('Fonty na licencji OFL',Object.entries(licenses).map(([k,v])=>'<details><summary>'+esc(k)+'</summary><p style="white-space:pre-wrap">'+esc(v)+'</p></details>').join('')),
- export:openExport,check:()=>{dia.close();go(6)},
+ export:openExport,toAI:()=>{dia.close();go(4);aside.querySelector('[data-field="constant"]')?.focus()},check:()=>{dia.close();go(6)},
  pdf:()=>{let k=$('#size').value;download(PDF(pic,({A1:[841,594],A2:[594,420],A3:[420,297],A4:[297,210]})[k][+s.portrait]),stem()+'-'+k+'.pdf');dia.close();notice('Przygotowano PDF w formacie '+k+'.')},
  png:()=>{dia.close();png()},plus:()=>{zoom=Math.min(3.5,zoom+.25);fit()},minus:()=>{zoom=Math.max(.6,zoom-.25);fit()},fit:()=>{zoom=1;fit()},zoomP:big,full:big,view:big,
  reset:()=>{change();s.order=preset(s.style).order;s.layout=0;s.portrait=false;refresh(true)}
