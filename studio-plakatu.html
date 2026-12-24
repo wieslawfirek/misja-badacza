@@ -217,7 +217,7 @@ demo.headImage=null;
 
 const fixed=['Średnia dzienna liczba kroków','BMI'],units=['kroki/dzień','kg/m²'],votes=['Wybierzcie odpowiedź','Tak','Nie','Wyniki są niejednoznaczne'];
 const requiredIdeas=['Uczniowie w strefie zdrowia (HFZ) robią średnio więcej kroków dziennie niż uczniowie poniżej tej strefy.','Uczniowie w strefie zdrowia (HFZ) mają niższe średnie BMI niż uczniowie poniżej tej strefy.'];
-function lockH(v,i){if(i<2&&!v.idea.trim())v.idea=requiredIdeas[i];v.show=true;if(i<2)Object.assign(v,{label:fixed[i],unit:units[i],kind:1});if(v.kind===2){v.unit='%';v.test=false}return v}
+function lockH(v,i){if(i<2&&!v.idea.trim())v.idea=requiredIdeas[i];v.show=true;if(i<2)Object.assign(v,{label:fixed[i],unit:units[i],kind:1});if(v.kind===2){v.unit='%'}return v}
 function validPair(v){return [v.a,v.b].map(val).every(z=>Number.isFinite(z)&&(v.kind===2?z>=0&&z<=100:Math.abs(z)<=9999999))}
 function missingH(v,i){
  let a=[];
@@ -227,7 +227,7 @@ function missingH(v,i){
  if(v.kind===2&&!v.answer.trim())a.push('podajcie porównywaną odpowiedź');
  if(!validPair(v))a.push(v.kind===2?'wpiszcie oba odsetki od 0 do 100%':'wpiszcie obie średnie');
  if(v.kind===1&&!v.unit.trim())a.push('podajcie jednostkę');
- if(v.test&&!stat(v))a.push('sprawdźcie t i p');
+ if(v.test&&!stat(v))a.push(v.kind===2?'sprawdźcie χ² i p':'sprawdźcie t i p');
  if(!v.vote)a.push('oceńcie hipotezę');
  if(v.type===2&&!v.image)a.push('dodajcie wykres');
  return a
@@ -241,12 +241,15 @@ Object.assign(demo.findings[2],{kind:2,answer:'TAK',unit:'%',label:'Klub sportow
 function stat(v){
  if(!v.test)return null;
  const tidy=x=>x.trim().replace('−','-').replace('.',',');
- let a=tidy(v.tStat).replace(/^t\s*=\s*/i,''),b=tidy(v.pValue).replace(/^p\s*/i,'').replace(/^=\s*/,'');
+ const cat=v.kind===2;
+ let a=tidy(v.tStat).replace(cat?/^(?:χ|x|chi)[²2]\s*=\s*/i:/^t\s*=\s*/i,''),b=tidy(v.pValue).replace(/^p\s*/i,'').replace(/^=\s*/,'');
  let lt=b.startsWith('<'); if(lt)b=b.slice(1).trim();
  if(!/^[+-]?(?:\d+(?:,\d+)?|,\d+)$/.test(a)||! /^(?:\d+(?:,\d+)?|,\d+)$/.test(b)||!(val(b)>0&&val(b)<=1))return null;
+ if(!Number.isFinite(val(a))||(cat&&val(a)<0))return null;
  let sig=lt?val(b)<=.05:val(b)<.05;
  if(lt&&!sig)return null;
- let line='Test t-Studenta   t = '+a+'   p '+(lt?'< ':'= ')+b.replace(/^,/, '0,');
+ let line=(cat?'Test chi-kwadrat = ':'Test t-Studenta   t = ')+a+'   p '+(lt?'< ':'= ')+b.replace(/^,/, '0,');
+ if(cat)return {line,sig,desc:sig?'Rozkłady odpowiedzi różnią się istotnie statystycznie.':'Nie stwierdzono istotnej różnicy w rozkładach odpowiedzi.'};
  return {line,desc:sig?'Różnica między grupami jest istotna statystycznie.':'Nie stwierdzono istotnej statystycznie różnicy między grupami.',sig}
 }
 function blankH(){return {...opts4(),show:true,kind:0,vote:0,answer:'',label:'',unit:'',a:'',b:'',idea:'',note:'',type:0,image:null}}
@@ -545,7 +548,7 @@ function draw(){
  remember();
  if($('#statHelp')){
  let result=stat(s.findings[which]);$('#statHelp').className=result?'box done':'box warn';
- $('#statHelp').textContent=result?result.line+' • '+result.desc+' Przyjęty poziom istotności wynosi 0,05.':'Przepiszcie t i p z Laboratorium. Dla p wpiszcie liczbę większą od 0 i do 1 lub np. p < 0,001. Jeśli widzicie samo 0, sprawdźcie dokładniejszy wynik.';
+ $('#statHelp').textContent=result?result.line+' • '+result.desc+' Przyjęty poziom istotności wynosi 0,05.':(s.findings[which].kind===2?'Wpiszcie nieujemną wartość χ² i wartość p z Orange.':'Przepiszcie t i p z Orange.')+' Dla p wpiszcie liczbę większą od 0 i do 1 lub np. p < 0,001. Jeśli widzicie samo 0, sprawdźcie dokładniejszy wynik.';
  }
  if($('#scaleNum'))$('#scaleNum').textContent=s.findings[which].scale+'%';
  let hint=$('#chartHelp');
@@ -600,6 +603,7 @@ function exampleBox(name,items,title=items.length>1?'Zobacz przykłady':'Zobacz 
  return '<details class="guide"><summary aria-label="'+esc(title+' – '+name)+'">'+title+'</summary>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
 }
 function guideFor(key){
+ if(tab===3&&s.findings[which].kind===2&&key.endsWith('.pValue'))return ['Przepiszcie wartość p z tego samego testu chi-kwadrat.','Przy χ² = 1,11 i p = 0,292 nie stwierdzono istotnej różnicy w rozkładach odpowiedzi.'];
  if(tab===3&&which<2&&key.endsWith('.idea'))return null;
  if(tab===3&&s.findings[which].kind===2){
  const g={a:['Wpiszcie odsetek tej odpowiedzi poniżej HFZ bez znaku %.','35'],b:['Wpiszcie odsetek tej samej odpowiedzi w HFZ bez znaku %.','51,19'],idea:['Przepiszcie hipotezę z karty pracy.','Uczniowie w HFZ częściej należą do klubu sportowego.'],note:['Porównajcie odsetki w obu grupach.','W grupie HFZ odsetek był wyższy o 16,19 punktu procentowego.'],type:['Wybierzcie sposób prezentacji odsetków.','Wykres ma skalę 0–100%.']};
@@ -661,7 +665,7 @@ function panel(){
  '<h3>'+(cat?'Odsetki odpowiedzi (%)':'Średnie wartości'+(which<2?' ('+units[which]+')':''))+'</h3>'+
  groupLabels.map((l,i)=>field(k+(i?'b':'a'),l,14,cat?'Odsetek od 0 do 100, bez znaku %.':'Średnia w grupie '+i)).join('')+'<div id="chartHelp" aria-live="polite"></div>'+
  sel(k+'type','Sposób prezentacji',['Wykres słupkowy',cat?'Dwa odsetki':'Dwie liczby','Własny wykres'])+(v.type===2?upload(k+'image')+(v.image?'<label class="sizeControl"><b>Wielkość wykresu · <span id="scaleNum"></span></b><input type="range" min="45" max="100" step="1" value="'+v.scale+'" data-field="'+k+'scale"></label><small>100% wypełnia dostępne miejsce z zachowaniem proporcji. Aby powiększyć wykres, usuńcie marginesy przez „Kadruj”.</small>':''):'')+
- sel(k+'vote','Czy wyniki wspierają Waszą hipotezę?',votes)+field(k+'note','Wniosek badawczy',200,'Porównajcie obie grupy. Odwołajcie się do liczb i unikajcie wniosków o przyczynach.',4)+(cat?'':check(k+'test','Chcemy przedstawić wyniki testu t-Studenta (zadanie dodatkowe)')+(v.test?field(k+'tStat','Wartość statystyki t',18,'Zachowajcie znak wyniku.',0,'np. −2,47')+field(k+'pValue','Wartość p (p-value)',22,'Można użyć przecinka lub kropki.',0,'np. 0,018 lub p < 0,001')+'<div id="statHelp" aria-live="polite"></div><small>Sprawdźcie także kierunek różnicy. Czy wyższa średnia wystąpiła w przewidywanej grupie?</small>':''))
+ sel(k+'vote','Czy wyniki wspierają Waszą hipotezę?',votes)+field(k+'note','Wniosek badawczy',200,'Porównajcie obie grupy. Odwołajcie się do liczb i unikajcie wniosków o przyczynach.',4)+(cat?check(k+'test','Dodaj wynik testu chi-kwadrat (χ²) – zadanie dodatkowe')+(v.test?'<small class="tip">Przepiszcie χ² i p z widżetu Box Plot w Orange. Test porównuje rozkład wszystkich odpowiedzi w obu grupach HFZ. Wykres pokazuje odsetek jednej wybranej odpowiedzi.</small>'+field(k+'tStat','Wartość statystyki χ²',18,'Wpiszcie liczbę równą zero lub większą.',0,'np. 1,11')+field(k+'pValue','Wartość p (p-value)',22,'',0,'np. 0,292 lub p < 0,001')+'<div id="statHelp" aria-live="polite"></div><small>Sprawdźcie na wykresie, w której grupie wybrana odpowiedź występuje częściej. Sam wynik testu nie wskazuje kierunku różnicy.</small>':''):check(k+'test','Chcemy przedstawić wyniki testu t-Studenta (zadanie dodatkowe)')+(v.test?field(k+'tStat','Wartość statystyki t',18,'Zachowajcie znak wyniku.',0,'np. −2,47')+field(k+'pValue','Wartość p (p-value)',22,'Można użyć przecinka lub kropki.',0,'np. 0,018 lub p < 0,001')+'<div id="statHelp" aria-live="polite"></div><small>Sprawdźcie także kierunek różnicy. Czy wyższa średnia wystąpiła w przewidywanej grupie?</small>':''))
 
  }
  if(tab===4)return out+'<p class="muted">Przygotujcie wyniki weryfikacji modelu AI z zajęć 9. Wszystkie liczby powinny dotyczyć tego samego modelu i tej samej grupy osób, na których danych sprawdziliście model.</p>'+field('model','Wybrany model',35,'',0,'Np. Tree')+field('total','Liczba wyników osób użytych do testowania modelu AI',8)+field('miss','Liczba przeoczeń',8,'Model przewidział osiągnięcie HFZ, choć osoba nie osiągnęła tej strefy.')+field('falsepos','Liczba fałszywych wskazań',8,'Model przewidział wynik poniżej HFZ, a osoba osiągnęła HFZ.')+exampleBox('Trafność',['Na 20 osób przypadają 3 przeoczenia i 1 fałszywe wskazanie.','20 − 3 − 1 = 16 trafień.','16 ÷ 20 × 100% = 80%. Model poprawnie przewidział wynik 16 z 20 osób.'],'Jak Studio oblicza skuteczność modelu?')+check('compare','Chcemy porównać nasz model z modelem odniesienia (Constant).')+'<small>Model odniesienia to prosta reguła, z którą porównujemy trafność AI.</small>'+(s.compare?'<div class="box">'+constantDef+'</div>'+field('constant','Liczba trafień Constant',8,'Wpiszcie wynik dla tej samej grupy nowych osób.'):'')+'<div id="score">'+score()+'</div>'+sel('aiGraph','Prezentacja trafień',['Procent','Trafienia / próba','Własny wykres'])+(s.aiGraph===2?upload('aiImage'):s.style===2?'<p class="muted">Pierścień pokazuje odsetek trafnych prognoz.</p>':'<p class="muted">Przy maksymalnie 50 osobach pełne koło oznacza trafienie, a puste koło błąd.</p>')+field('ai','Wasza ocena modelu',165,'Co model robi dobrze? Jakie błędy są ważne? Jeśli wybraliście porównanie, uwzględnijcie też Constant.',4);
@@ -670,7 +674,7 @@ function panel(){
  return out+'<h3>Kompletność hipotez</h3>'+s.findings.map((v,i)=>'<div class="box '+(missingH(v,i).length?'warn':'done')+'">'+(i+1)+'. '+(fixed[i]||'Wybrana hipoteza')+' · '+(missingH(v,i).length?'do uzupełnienia':'uzupełniona')+'</div>').join('')+(errs.length?'<div class="box warn"><b>Do sprawdzenia</b><ul>'+errs.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul></div>':'<div class="box done">Pola są uzupełnione. Sprawdźcie teraz treść.</div>')+checks.map((q,i)=>check('check.'+i,q)).join('')+'<hr><h3>Recenzja koleżeńska</h3><p class="muted">Zamieńcie się stanowiskami z innym zespołem. Wypełnijcie Kartę pracy 2 „Recenzja koleżeńska”. Przeczytajcie otrzymane uwagi i zdecydujcie, które wykorzystacie. Po poprawkach sprawdźcie plakat ponownie.</p><h3>Zanim zakończycie pracę</h3><p class="muted">Zachowajcie dwa pliki. „Zapisz projekt” pobiera plik JSON do dalszej edycji. W „Pobierz plakat” wybierzcie PDF do wydruku lub przekazania nauczycielowi. Otwórzcie PDF i sprawdźcie czytelność tekstów i wykresów.</p><div class="stack">'+btn('view','Duży podgląd')+btn('save','Zapisz projekt')+btn('export','Pobierz plakat','primary')+btn('custom','Nowy pusty plakat')+btn('erase','Usuń szkic z przeglądarki')+btn('help','Pomoc i wersja offline')+'</div>'
 }
 function help(){
- modal('Jak zacząć?',`<ol><li>Obejrzyjcie trzy przykłady. W każdym znajdźcie pytanie o AI i definicję strefy zdrowia (HFZ). Te dwa elementy pojawiają się automatycznie.</li><li>Wybierzcie <b>Własny plakat</b>. Zachowacie wygląd, a pola na wyniki będą puste.</li><li>W „Badaniu” wskażcie dane wejściowe. W „Modelu AI” oceńcie trafność na nowych osobach. Następnie w „Hipotezach” porównajcie grupy. Własne wykresy możecie kadrować. Dla zmiennych ilościowych możecie przepisać t i p z zajęć 9. Plik PDF służy do odczytu wyników.</li><li>Klikajcie sekcje na plakacie, aby pisać i poprawiać teksty. W zakładce <b>Układ</b> wybierzecie orientację i proporcje. Kolejność jest stała. Kliknięcie <b>Przykład</b> otworzy osobny podgląd. Zamknijcie go, aby wrócić do pracy.</li><li>Wykonajcie <b>Kontrolę</b>. Zapiszcie projekt JSON do dalszej edycji oraz gotowy plakat PDF.</li></ol><p>Praca odbywa się w tej przeglądarce. Przed zamknięciem zapiszcie plik projektu. Po pobraniu plików na wspólnym komputerze wybierzcie „Kontrola” → „Usuń szkic z przeglądarki”.</p><div class="stack">`+btn('offline','Pobierz kreator offline (HTML)','primary')+btn('legal','Informacje o fontach')+btn('close','Wróć do plakatu')+'</div>')
+ modal('Jak zacząć?',`<ol><li>Obejrzyjcie trzy przykłady. W każdym znajdźcie pytanie o AI i definicję strefy zdrowia (HFZ). Te dwa elementy pojawiają się automatycznie.</li><li>Wybierzcie <b>Własny plakat</b>. Zachowacie wygląd, a pola na wyniki będą puste.</li><li>W „Badaniu” wskażcie dane wejściowe. W „Modelu AI” oceńcie trafność na nowych osobach. Następnie w „Hipotezach” porównajcie grupy. Własne wykresy możecie kadrować. Opcjonalnie dodajcie wynik testu t-Studenta dla średnich lub testu chi-kwadrat dla rozkładu odpowiedzi w trzeciej hipotezie. Plik PDF służy do odczytu wyników.</li><li>Klikajcie sekcje na plakacie, aby pisać i poprawiać teksty. W zakładce <b>Układ</b> wybierzecie orientację i proporcje. Kolejność jest stała. Kliknięcie <b>Przykład</b> otworzy osobny podgląd. Zamknijcie go, aby wrócić do pracy.</li><li>Wykonajcie <b>Kontrolę</b>. Zapiszcie projekt JSON do dalszej edycji oraz gotowy plakat PDF.</li></ol><p>Praca odbywa się w tej przeglądarce. Przed zamknięciem zapiszcie plik projektu. Po pobraniu plików na wspólnym komputerze wybierzcie „Kontrola” → „Usuń szkic z przeglądarki”.</p><div class="stack">`+btn('offline','Pobierz kreator offline (HTML)','primary')+btn('legal','Informacje o fontach')+btn('close','Wróć do plakatu')+'</div>')
 }
 function openExport(){
  let a=issues(),ok=s.check.every(Boolean);
